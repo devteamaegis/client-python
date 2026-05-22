@@ -235,6 +235,14 @@ def retry_with_backoff(
 
                 raise
 
+            # Release the pooled connection before sleeping so that a
+            # streaming response with a retryable status (e.g. 429) does not
+            # keep the httpx pool slot checked out for the full backoff
+            # duration.  Non-streaming responses are already consumed, so
+            # close() is a no-op for them.
+            if isinstance(exception, TemporaryError):
+                exception.response.close()
+
             sleep = _get_sleep_interval(
                 exception, initial_interval, max_interval, exponent, retries
             )
@@ -264,6 +272,10 @@ async def retry_with_backoff_async(
                     return exception.response
 
                 raise
+
+            # Release the pooled connection before sleeping.
+            if isinstance(exception, TemporaryError):
+                await exception.response.aclose()
 
             sleep = _get_sleep_interval(
                 exception, initial_interval, max_interval, exponent, retries
