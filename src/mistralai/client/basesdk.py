@@ -291,11 +291,15 @@ class BaseSDK:
                 )
                 if err is not None:
                     logger.debug("Request Exception", exc_info=True)
+                    if stream:
+                        http_res.close()
                     raise err
                 if result is not None:
                     http_res = result
                 else:
                     logger.debug("Raising unexpected SDK error")
+                    if stream:
+                        http_res.close()
                     raise errors.SDKError("Unexpected error occurred", http_res)
 
             return http_res
@@ -372,11 +376,15 @@ class BaseSDK:
 
                 if err is not None:
                     logger.debug("Request Exception", exc_info=True)
+                    if stream:
+                        await http_res.aclose()
                     raise err
                 if result is not None:
                     http_res = result
                 else:
                     logger.debug("Raising unexpected SDK error")
+                    if stream:
+                        await http_res.aclose()
                     raise errors.SDKError("Unexpected error occurred", http_res)
 
             return http_res
